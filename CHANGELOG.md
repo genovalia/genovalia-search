@@ -2,6 +2,10 @@
 
 [Keep a Changelog](https://keepachangelog.com), [SemVer](https://semver.org).
 
+## 0.1.1 (2026-12-11)
+
+- No upper bound on Python, so apps that allow any Python 3.11+ can install it.
+
 ## 0.1.0
 ### Added
 - Index table DDL for Alembic migrations: French and English full-text with `unaccent`, pgvector with HNSW, model name per row (DEV-771).

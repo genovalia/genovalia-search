@@ -21,7 +21,7 @@ rows without vectors, and `reembed()` fills them in later.
 ## Install
 
 ```bash
-poetry add git+https://github.com/genovalia/genovalia-search.git#v0.1.0
+poetry add git+https://github.com/genovalia/genovalia-search.git#v0.1.1
 ```
 
 Async only: SQLAlchemy 2 `AsyncSession` on asyncpg, like metadata-api v2.
