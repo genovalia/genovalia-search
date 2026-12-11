@@ -123,6 +123,26 @@ async def test_changed_text_drops_stale_vector_when_service_down(session, spec, 
     assert await idx.stale_count(session) == 1
 
 
+async def test_deferred_embedding_writes_now_and_embeds_later(session, spec, embedder):
+    idx = index(spec, embedder)
+    await load(session, idx)
+    embedder.calls.clear()
+    changed = [Document("dataset", "coho", title="Truite arc-en-ciel", attrs={"catalog": "sedna"})] + DATASETS[1:]
+    report = await idx.sync(session, "dataset", changed, embed=False)
+    await session.commit()
+    # The service isn't called; only the changed document loses its vector.
+    assert embedder.calls == []
+    assert (report.upserted, report.embedded, report.not_embedded) == (8, 0, 1)
+    assert await idx.stale_count(session) == 1
+    res = await idx.search(session, "truite", "dataset", mode="lexical")
+    assert ids(res) == ["coho"]
+
+    assert await idx.reembed(session) == 1
+    await session.commit()
+    assert embedder.calls == [("passage", ["Truite arc-en-ciel"])]
+    assert await idx.stale_count(session) == 0
+
+
 async def test_model_change_marks_rows_stale(session, spec, embedder):
     idx = index(spec, embedder)
     await load(session, idx)

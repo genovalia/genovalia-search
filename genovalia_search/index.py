@@ -211,11 +211,15 @@ class SearchIndex:
 
     # --- indexing -------------------------------------------------------------
 
-    async def upsert(self, session: AsyncSession, docs: Sequence[Document]) -> IndexReport:
+    async def upsert(self, session: AsyncSession, docs: Sequence[Document], embed: bool = True) -> IndexReport:
         """Insert or update `docs`. Only documents whose embedded text (or the
         model) changed, or that have no vector yet, are sent to the embedding
         service. If it is unavailable, rows are still written, without a vector.
-        Does not commit."""
+
+        With `embed=False` the service isn't called: changed documents are
+        written without a vector (unchanged ones keep theirs), for reembed()
+        to fill in later. For a write that must stay fast, such as one inside
+        a user's request. Does not commit."""
         report = IndexReport()
         if not docs:
             return report
@@ -237,7 +241,9 @@ class SearchIndex:
             to_embed = [k for k in texts if current.get(k) != (hashes[k], True)]
 
         vectors: dict[tuple[str, str], str] = {}
-        if to_embed:
+        if to_embed and not embed:
+            report.not_embedded = len(to_embed)
+        elif to_embed:
             try:
                 embedded = await self.embedder.embed_passages([texts[k] for k in to_embed])
                 vectors = {k: _vector_literal(v) for k, v in zip(to_embed, embedded, strict=True)}
@@ -296,12 +302,15 @@ class SearchIndex:
         )
         return result.rowcount
 
-    async def sync(self, session: AsyncSession, collection: str, docs: Sequence[Document]) -> IndexReport:
+    async def sync(
+        self, session: AsyncSession, collection: str, docs: Sequence[Document], embed: bool = True
+    ) -> IndexReport:
         """Make `collection` hold exactly `docs`: upsert them, delete the rest.
-        For a full reindex, or a nightly pass that catches missed updates."""
+        For a full reindex, or a nightly pass that catches missed updates.
+        `embed` as in upsert()."""
         if any(d.collection != collection for d in docs):
             raise ValueError(f"every document must be in collection {collection!r}")
-        report = await self.upsert(session, docs)
+        report = await self.upsert(session, docs, embed=embed)
         result = await session.execute(
             text(f"DELETE FROM {self.spec.qualified} WHERE collection = :c AND NOT (doc_id = ANY(CAST(:ids AS text[])))"),
             {"c": collection, "ids": [d.id for d in docs]},

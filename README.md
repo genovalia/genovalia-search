@@ -21,7 +21,7 @@ rows without vectors, and `reembed()` fills them in later.
 ## Install
 
 ```bash
-poetry add git+https://github.com/genovalia/genovalia-search.git#v0.1.2
+poetry add git+https://github.com/genovalia/genovalia-search.git#v0.2.0
 ```
 
 Async only: SQLAlchemy 2 `AsyncSession` on asyncpg, like metadata-api v2.
@@ -74,10 +74,15 @@ doc = Document(
     keywords=["caribou", "Rangifer tarandus", "Québec"],
     attrs={"catalog": "sedna"},
 )
-report = await index.upsert(session, [doc])    # on publication; doesn't commit
+report = await index.upsert(session, [doc])    # doesn't commit
+report = await index.upsert(session, [doc], embed=False)  # inside a request: embed later
 report = await index.sync(session, "dataset", all_docs)  # full reindex: also deletes the rest
-await index.reembed(session)                   # after an outage or a model change
+await index.reembed(session)                   # deferred rows, an outage, a model change
 ```
+
+Embedding takes seconds per document, so an app that indexes inside a user's
+request (on publication, say) writes with `embed=False`: the row is
+searchable by full text at once, and a background task calls `reembed()`.
 
 Only documents whose text changed (or the model) go to the embedding service.
 On the cluster a ~2000-character document takes about 1.8 s: the 120 datasets

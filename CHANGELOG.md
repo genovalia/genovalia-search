@@ -2,6 +2,10 @@
 
 [Keep a Changelog](https://keepachangelog.com), [SemVer](https://semver.org).
 
+## 0.2.0 (2026-12-11)
+
+- `upsert(..., embed=False)` and `sync(..., embed=False)` write the rows without calling the embedding service: changed documents lose their vector and `reembed()` fills it in later. For writes inside a user's request.
+
 ## 0.1.2 (2026-12-11)
 
 - Works when the app pins `search_path` to its own schema without `public`: the cosine operator is now `OPERATOR(public.<=>)`. The tests pin `search_path` the same way.

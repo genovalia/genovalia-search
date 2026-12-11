@@ -1,6 +1,6 @@
 [project]
 name = "genovalia-search"
-version = "0.1.2"
+version = "0.2.0"
 description = "Hybrid search (Postgres full-text + pgvector) for Genovalia apps, on each app's own database."
 requires-python = ">=3.11"
 readme = "README.md"
