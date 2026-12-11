@@ -2,6 +2,10 @@
 
 [Keep a Changelog](https://keepachangelog.com), [SemVer](https://semver.org).
 
+## 0.2.1 (2026-12-11)
+
+- `reembed(..., limit=n)` stops after `n` rows, so a background task can commit between small batches.
+
 ## 0.2.0 (2026-12-11)
 
 - `upsert(..., embed=False)` and `sync(..., embed=False)` write the rows without calling the embedding service: changed documents lose their vector and `reembed()` fills it in later. For writes inside a user's request.

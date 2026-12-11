@@ -329,14 +329,18 @@ class SearchIndex:
             )
         ).scalar_one()
 
-    async def reembed(self, session: AsyncSession, batch: int = 64) -> int:
+    async def reembed(self, session: AsyncSession, batch: int = 64, limit: int | None = None) -> int:
         """Embed the stale rows (see stale_count) from their stored text: after
         an outage of the service, or a change of model. Returns how many were
-        embedded; stops at the first failure. Does not commit."""
+        embedded; stops at the first failure, or after `limit` rows, so a
+        background task can commit between small batches instead of holding
+        row locks for minutes. Does not commit."""
         if not self.embedder:
             return 0
         done = 0
-        while True:
+        while limit is None or done < limit:
+            if limit is not None:
+                batch = min(batch, limit - done)
             rows = (
                 await session.execute(
                     text(
@@ -371,6 +375,7 @@ class SearchIndex:
                 ],
             )
             done += len(rows)
+        return done
 
     # --- search ---------------------------------------------------------------
 

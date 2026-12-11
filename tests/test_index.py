@@ -143,6 +143,18 @@ async def test_deferred_embedding_writes_now_and_embeds_later(session, spec, emb
     assert await idx.stale_count(session) == 0
 
 
+async def test_reembed_stops_after_its_limit(session, spec, embedder):
+    idx = index(spec, embedder)
+    embedder.fail = True
+    await load(session, idx)
+    embedder.fail = False
+    assert await idx.reembed(session, batch=2, limit=3) == 3
+    await session.commit()
+    assert await idx.stale_count(session) == 5
+    assert await idx.reembed(session, limit=10) == 5
+    assert await idx.reembed(session, limit=10) == 0
+
+
 async def test_model_change_marks_rows_stale(session, spec, embedder):
     idx = index(spec, embedder)
     await load(session, idx)
