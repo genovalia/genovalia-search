@@ -444,7 +444,7 @@ class SearchIndex:
             # every document, not only the nearest ones. Fine up to ~100k rows.
             ctes.append(
                 f"""sims AS (
-                SELECT doc_id, attrs, 1 - (embedding <=> CAST(:qv AS public.vector)) AS cos
+                SELECT doc_id, attrs, 1 - (embedding OPERATOR(public.<=>) CAST(:qv AS public.vector)) AS cos
                 FROM {self.spec.qualified}
                 WHERE collection = :c AND model = :m AND embedding IS NOT NULL),
             stats AS (SELECT avg(cos) AS mu, stddev_pop(cos) AS sd FROM sims),

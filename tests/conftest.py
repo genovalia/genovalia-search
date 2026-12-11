@@ -66,7 +66,9 @@ def postgres_url():
 
 @pytest_asyncio.fixture(scope="session")
 async def engine(postgres_url):
-    engine = create_async_engine(postgres_url)
+    # search_path pinned to an app schema, without public, as metadata-api
+    # does: everything from pgvector and unaccent must be schema-qualified.
+    engine = create_async_engine(postgres_url, connect_args={"server_settings": {"search_path": "app"}})
     yield engine
     await engine.dispose()
 

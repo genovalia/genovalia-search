@@ -2,6 +2,10 @@
 
 [Keep a Changelog](https://keepachangelog.com), [SemVer](https://semver.org).
 
+## 0.1.2 (2026-12-11)
+
+- Works when the app pins `search_path` to its own schema without `public`: the cosine operator is now `OPERATOR(public.<=>)`. The tests pin `search_path` the same way.
+
 ## 0.1.1 (2026-12-11)
 
 - No upper bound on Python, so apps that allow any Python 3.11+ can install it.
